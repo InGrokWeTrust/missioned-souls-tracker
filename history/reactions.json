@@ -585,7 +585,8 @@
     "D1oZ-hRPMvk",
     "1Lo5GqmwUaY",
     "v7bow6cadF4",
-    "el4uHrLhVps"
+    "el4uHrLhVps",
+    "rThQURWZaz0"
   ],
   "reaction_queue": {
     "version": 1,
@@ -650,6 +651,5 @@
     ],
     "last_published_at": "2026-11-28T11:06:17Z",
     "last_complete_scan_at": "2026-11-28T13:10:52.631832+00:00"
-  },
-  "unconfirmed_discord_video_id": "rThQURWZaz0"
+  }
 }
