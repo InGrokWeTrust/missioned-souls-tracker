@@ -590,7 +590,8 @@
     "4eQo0aCs3-I",
     "RLLGZiPFWsA",
     "GTppJf5fFPk",
-    "GUdzWWCg1mQ"
+    "GUdzWWCg1mQ",
+    "k1utOyx1sLw"
   ],
   "reaction_queue": {
     "version": 1,
@@ -655,6 +656,5 @@
     ],
     "last_published_at": "2026-11-29T04:00:34Z",
     "last_complete_scan_at": "2026-11-29T10:10:56.725123+00:00"
-  },
-  "unconfirmed_discord_video_id": "k1utOyx1sLw"
+  }
 }
