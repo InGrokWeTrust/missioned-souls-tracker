@@ -591,7 +591,8 @@
     "RLLGZiPFWsA",
     "GTppJf5fFPk",
     "GUdzWWCg1mQ",
-    "k1utOyx1sLw"
+    "k1utOyx1sLw",
+    "CNBCiENg2xY"
   ],
   "reaction_queue": {
     "version": 1,
@@ -661,6 +662,5 @@
     ],
     "last_published_at": "2026-11-29T10:00:15Z",
     "last_complete_scan_at": "2026-11-29T18:10:52.708096+00:00"
-  },
-  "unconfirmed_discord_video_id": "CNBCiENg2xY"
+  }
 }
