@@ -588,7 +588,8 @@
     "el4uHrLhVps",
     "rThQURWZaz0",
     "4eQo0aCs3-I",
-    "RLLGZiPFWsA"
+    "RLLGZiPFWsA",
+    "GTppJf5fFPk"
   ],
   "reaction_queue": {
     "version": 1,
@@ -653,6 +654,5 @@
     ],
     "last_published_at": "2026-11-28T15:07:04Z",
     "last_complete_scan_at": "2026-11-29T00:10:53.385097+00:00"
-  },
-  "unconfirmed_discord_video_id": "GTppJf5fFPk"
+  }
 }
