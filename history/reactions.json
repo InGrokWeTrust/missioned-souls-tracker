@@ -602,7 +602,8 @@
     "9jKzX2jLfOs",
     "dPf_NJ5vl-k",
     "rOXuE-Lra4E",
-    "S3tvA5GcBYs"
+    "S3tvA5GcBYs",
+    "0Ul8o45RDII"
   ],
   "reaction_queue": {
     "version": 1,
@@ -677,6 +678,5 @@
     ],
     "last_published_at": "2026-11-30T20:00:27Z",
     "last_complete_scan_at": "2026-11-30T22:10:58.671360+00:00"
-  },
-  "unconfirmed_discord_video_id": "0Ul8o45RDII"
+  }
 }
