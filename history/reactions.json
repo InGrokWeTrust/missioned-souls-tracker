@@ -606,7 +606,8 @@
     "0Ul8o45RDII",
     "UzMUf99WN50",
     "p6NY-iBe6fs",
-    "ZQNmrubeMkU"
+    "ZQNmrubeMkU",
+    "hRBrQMgDhbk"
   ],
   "reaction_queue": {
     "version": 1,
@@ -671,6 +672,5 @@
     ],
     "last_published_at": "2026-12-01T00:20:36Z",
     "last_complete_scan_at": "2026-12-01T03:10:53.769598+00:00"
-  },
-  "unconfirmed_discord_video_id": "hRBrQMgDhbk"
+  }
 }
