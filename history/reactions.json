@@ -608,7 +608,8 @@
     "p6NY-iBe6fs",
     "ZQNmrubeMkU",
     "hRBrQMgDhbk",
-    "BexmUVvhM2I"
+    "BexmUVvhM2I",
+    "JFB6LzF8DQc"
   ],
   "reaction_queue": {
     "version": 1,
@@ -678,6 +679,5 @@
     ],
     "last_published_at": "2026-12-01T04:00:34Z",
     "last_complete_scan_at": "2026-12-01T11:11:01.797690+00:00"
-  },
-  "unconfirmed_discord_video_id": "JFB6LzF8DQc"
+  }
 }
