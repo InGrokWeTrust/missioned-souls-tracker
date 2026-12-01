@@ -610,7 +610,8 @@
     "hRBrQMgDhbk",
     "BexmUVvhM2I",
     "JFB6LzF8DQc",
-    "jBqpYlOcEeI"
+    "jBqpYlOcEeI",
+    "v2olk3uSIxg"
   ],
   "reaction_queue": {
     "version": 1,
@@ -680,6 +681,5 @@
     ],
     "last_published_at": "2026-12-01T12:24:40Z",
     "last_complete_scan_at": "2026-12-01T19:11:03.740321+00:00"
-  },
-  "unconfirmed_discord_video_id": "v2olk3uSIxg"
+  }
 }
