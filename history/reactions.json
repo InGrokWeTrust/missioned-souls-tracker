@@ -614,7 +614,8 @@
     "v2olk3uSIxg",
     "t2N0AhLdrBU",
     "GbfaBQ4R15A",
-    "2QdRt7DtOl8"
+    "2QdRt7DtOl8",
+    "9qEW0giiErc"
   ],
   "reaction_queue": {
     "version": 1,
@@ -679,6 +680,5 @@
     ],
     "last_published_at": "2026-12-02T04:00:19Z",
     "last_complete_scan_at": "2026-12-02T06:10:51.994183+00:00"
-  },
-  "unconfirmed_discord_video_id": "9qEW0giiErc"
+  }
 }
