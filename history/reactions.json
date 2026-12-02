@@ -616,7 +616,8 @@
     "GbfaBQ4R15A",
     "2QdRt7DtOl8",
     "9qEW0giiErc",
-    "MPNCcI-4BRs"
+    "MPNCcI-4BRs",
+    "5MaFc-mqEwA"
   ],
   "reaction_queue": {
     "version": 1,
@@ -686,6 +687,5 @@
     ],
     "last_published_at": "2026-12-02T04:25:00Z",
     "last_complete_scan_at": "2026-12-02T08:10:57.498291+00:00"
-  },
-  "unconfirmed_discord_video_id": "5MaFc-mqEwA"
+  }
 }
