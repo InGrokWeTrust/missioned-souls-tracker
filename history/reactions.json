@@ -630,7 +630,8 @@
     "BPj0ow5SVWM",
     "NiSarGV6Phw",
     "aMmbedm3pD0",
-    "9R7UsGG5oh4"
+    "9R7UsGG5oh4",
+    "diRFHDBgpew"
   ],
   "reaction_queue": {
     "version": 1,
@@ -685,6 +686,5 @@
     ],
     "last_published_at": "2026-12-03T08:00:11Z",
     "last_complete_scan_at": "2026-12-03T14:10:51.811597+00:00"
-  },
-  "unconfirmed_discord_video_id": "diRFHDBgpew"
+  }
 }
