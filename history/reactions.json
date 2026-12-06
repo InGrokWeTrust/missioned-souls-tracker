@@ -646,7 +646,8 @@
     "hw5VxIWUrQE",
     "P55DRxIXdcQ",
     "H9IG4OuD-lY",
-    "jvlaF0-omtU"
+    "jvlaF0-omtU",
+    "XP_4fmA5wiM"
   ],
   "reaction_queue": {
     "version": 1,
@@ -766,6 +767,5 @@
     ],
     "last_published_at": "2026-12-04T15:00:27Z",
     "last_complete_scan_at": "2026-12-06T04:20:39.434509+00:00"
-  },
-  "unconfirmed_discord_video_id": "XP_4fmA5wiM"
+  }
 }
