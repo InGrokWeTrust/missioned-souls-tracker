@@ -100,8 +100,8 @@ def discover_channels(*, include_videos=False):
                 channel_title = snippet.get('channelTitle', '')
                 if not channel_id or not channel_title:
                     continue
-                if is_excluded_channel(channel_id):
-                    print(f"  🚫 Skipping excluded channel ID: {channel_id}")
+                if is_excluded_channel(channel_id, channel_title):
+                    print(f"  🚫 Skipping excluded channel: {channel_title} ({channel_id})")
                     continue
                 discovered[channel_id] = channel_title
                 # Accept either whole singular or plural band name.
@@ -171,7 +171,7 @@ def run_discovery():
     skipped_count = 0
     for channel_id, channel_title in discovered.items():
         # Apply exclusion rule first
-        if is_excluded_channel(channel_id) or not should_track_channel(channel_title):
+        if is_excluded_channel(channel_id, channel_title) or not should_track_channel(channel_title):
             if channel_id in tracked:
                 print(f"  🗑️  Removing excluded channel: {channel_title} ({channel_id})")
                 del tracked[channel_id]
@@ -215,10 +215,8 @@ def run_discovery():
     # Also prune any already-tracked excluded channels (in case rule changed)
     already_tracked_excluded = []
     for cid, info in list(tracked.items()):
-        if not isinstance(info, dict):
-            continue
-        title = info.get("title", "")
-        if is_excluded_channel(cid) or not should_track_channel(title):
+        title = info.get("title", "") if isinstance(info, dict) else info
+        if is_excluded_channel(cid, title) or (isinstance(info, dict) and not should_track_channel(title)):
             already_tracked_excluded.append((cid, title))
 
     for cid, title in already_tracked_excluded:
