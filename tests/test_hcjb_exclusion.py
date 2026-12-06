@@ -24,6 +24,8 @@ from channel_exclusions import EXCLUDED_CHANNEL_IDS, is_excluded_channel
 
 HCJB = "UCtEs-cB4K1XFnXgLrIWW1Zg"
 TOPIC = "UCcP_2YD7lJBLXvG0BiccK_A"
+MS_TOPIC = "UCfJrJQQDXUtN15Hl8giHA0A"
+OTHER_TOPIC = "UCAnotherGeneratedTopic"
 GOOD = "UCExampleNormalReactor"
 
 
@@ -46,7 +48,7 @@ class HCJBExclusionTests(unittest.TestCase):
         patch_sender_delivery(self, reactions, live)
 
     def test_exact_id_only_not_broad_title_keyword_ban(self):
-        self.assertEqual(EXCLUDED_CHANNEL_IDS, frozenset({HCJB, TOPIC}))
+        self.assertEqual(EXCLUDED_CHANNEL_IDS, frozenset({HCJB, TOPIC, MS_TOPIC}))
         self.assertTrue(is_excluded_channel(HCJB))
         self.assertFalse(is_excluded_channel(GOOD))
         self.assertFalse(is_excluded_channel("HCJB Music Reaction"))
@@ -185,7 +187,7 @@ class ReleaseTopicExclusionTests(unittest.TestCase):
             registry = Path(folder) / "tracked.json"
             registry.write_text(json.dumps({"channels": {
                 TOPIC: {"title": "Release - Topic"},
-                GOOD: {"title": "Release - Topic"},
+                GOOD: {"title": "Release - Topic Reviews"},
                 HCJB: {"title": "HCJB Music Reaction"},
             }}), encoding="utf-8")
             with patch.object(reactions, "TRACKED_CHANNELS_FILE", str(registry)):
@@ -196,11 +198,11 @@ class ReleaseTopicExclusionTests(unittest.TestCase):
         fake = MagicMock()
         fake.search.return_value.list.return_value.execute.return_value = {
             "items": [search_item(TOPIC, "Release - Topic"),
-                      search_item(GOOD, "Release - Topic")]
+                      search_item(GOOD, "Release - Topic Reviews")]
         }
         with patch.object(discovery, "youtube", fake):
             found, handoff = discovery.discover_channels(include_videos=True)
-        self.assertEqual(found, {GOOD: "Release - Topic"})
+        self.assertEqual(found, {GOOD: "Release - Topic Reviews"})
         self.assertNotIn(TOPIC, handoff)
         self.assertIn(GOOD, handoff)
 
@@ -238,6 +240,89 @@ class ReleaseTopicExclusionTests(unittest.TestCase):
         with patch.object(live, "youtube", fake):
             self.assertEqual(live.find_active_live_streams(), [])
         fake.videos.assert_not_called()
+
+
+class GeneratedTopicPolicyTests(unittest.TestCase):
+    def setUp(self):
+        patch_sender_delivery(self, reactions, live)
+
+    def test_exact_new_blocker_excluded_even_after_rename(self):
+        self.assertTrue(is_excluded_channel(MS_TOPIC, "Renamed channel"))
+
+    def test_conventional_suffix_only_case_insensitive(self):
+        for title in ("Artist - Topic", "Artist - TOPIC  ", "Missioned souls - Topic"):
+            with self.subTest(title=title):
+                self.assertTrue(is_excluded_channel(OTHER_TOPIC, title))
+        for title in ("Topic Reactions", "Artist Topic", "Artist - Topic Reviews",
+                      "Topic", " - Topic", "", None):
+            with self.subTest(title=title):
+                self.assertFalse(is_excluded_channel(GOOD, title))
+        self.assertFalse(is_excluded_channel(GOOD))
+
+    def test_discovery_rejects_new_topic_before_handoff(self):
+        fake = MagicMock()
+        fake.search.return_value.list.return_value.execute.return_value = {
+            "items": [search_item(OTHER_TOPIC, "Artist - Topic"),
+                      search_item(MS_TOPIC, "Renamed"),
+                      search_item(GOOD, "Topic Reaction Reviews")]}
+        with patch.object(discovery, "youtube", fake):
+            found, handoff = discovery.discover_channels(include_videos=True)
+        self.assertEqual(found, {GOOD: "Topic Reaction Reviews"})
+        self.assertEqual(set(handoff), {GOOD})
+
+    def test_registry_loader_filters_modern_and_legacy_topic_names(self):
+        with tempfile.TemporaryDirectory() as folder:
+            registry = Path(folder) / "tracked.json"
+            registry.write_text(json.dumps({"channels": {
+                MS_TOPIC: {"title": "Renamed"},
+                OTHER_TOPIC: {"title": "Artist - Topic"},
+                "UCAnotherLegacy": "Legacy Artist - TOPIC ",
+                GOOD: "Topic Reaction Reviews",
+            }}), encoding="utf-8")
+            with patch.object(reactions, "TRACKED_CHANNELS_FILE", str(registry)):
+                self.assertEqual(reactions.load_tracked_channels(), {GOOD: "Topic Reaction Reviews"})
+
+    def test_discovery_prunes_legacy_and_modern_topic_preserves_reactor(self):
+        original = {OTHER_TOPIC: {"title": "Artist - Topic"},
+                    "UCAnotherLegacy": "Legacy - Topic",
+                    MS_TOPIC: {"title": "Renamed"},
+                    GOOD: {"title": "Topic Reaction Reviews", "custom": {"keep": True}}}
+        with patch.object(discovery, "load_tracked_channels", return_value=(original, None)), patch.object(
+            discovery, "discover_channels", return_value=({}, {})
+        ), patch.object(discovery, "save_tracked_channels") as save:
+            discovery.run_discovery()
+        self.assertEqual(save.call_args.args[0],
+                         {GOOD: {"title": "Topic Reaction Reviews", "custom": {"keep": True}}})
+
+    def test_live_search_skips_topic_without_details_request(self):
+        fake = MagicMock()
+        fake.search.return_value.list.return_value.execute.return_value = {
+            "items": [search_item(OTHER_TOPIC, "Artist - Topic")]}
+        with patch.object(live, "youtube", fake):
+            self.assertEqual(live.find_active_live_streams(), [])
+        fake.videos.assert_not_called()
+
+    def test_direct_senders_never_post_topic_channel(self):
+        for sender in (reactions, live):
+            with self.subTest(sender=sender.__name__), patch.object(
+                sender.requests, "post") as post:
+                self.assertEqual(sender.send_to_discord([
+                    {"channel_id": OTHER_TOPIC, "channel": "Artist - Topic", "video_id": "topic-video"}
+                ]), [])
+                post.assert_not_called()
+
+    def test_live_metadata_renamed_topic_blocked(self):
+        fake = MagicMock()
+        fake.search.return_value.list.return_value.execute.return_value = {
+            "items": [search_item(OTHER_TOPIC, "Artist")]}
+        fake.videos.return_value.list.return_value.execute.return_value = {
+            "items": [{"id": "test-video", "snippet": {
+                "channelId": OTHER_TOPIC, "channelTitle": "Artist - Topic",
+                "title": "Missioned Souls live reaction", "liveBroadcastContent": "live",
+                "thumbnails": {"medium": {"url": "https://i.ytimg.com/vi/test-video/hqdefault.jpg"}}},
+                "liveStreamingDetails": {"actualStartTime": "2026-12-05T00:00:00Z"}}]}
+        with patch.object(live, "youtube", fake):
+            self.assertEqual(live.find_active_live_streams(), [])
 
 
 if __name__ == "__main__":
