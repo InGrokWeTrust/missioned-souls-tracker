@@ -329,9 +329,9 @@ def save_notification_queue(held, pending):
 def load_tracked_channels():
     """Never treat corrupt or absent established channel data as zero channels."""
     channels = read_registry(TRACKED_CHANNELS_FILE)["channels"]
-    # Maintain exact-ID exclusion without modifying the source registry.
+    # Filter exact IDs and conventional Topic names without mutating the registry.
     return {cid: info for cid, info in channels.items()
-            if not is_excluded_channel(cid)}
+            if not is_excluded_channel(cid, info.get("title") if isinstance(info, dict) else info)}
 
 def parse_duration(duration_str):
     if not duration_str:
@@ -716,6 +716,8 @@ def get_reactions_with_stats(*, held=None):
             video['thumbnail'] = select_thumbnail(
                 None, vid_id, fallback=video.get('thumbnail'))
         video['metadata_confirmed'] = confirmed
+        if is_excluded_channel(video['channel_id'], video.get('channel')):
+            continue
         # The original title-only criterion applies to every ID, including
         # newly discovered and deferred records. No strict classifier.
         if not is_missioned_souls_reaction(video.get('title', '')):
@@ -758,7 +760,7 @@ def send_to_discord(videos, max_to_send=5, run_start=None, seen_ids=None,
         print(f"🧪 DRY RUN: Discord webhook suppressed; {min(max_to_send, len(videos))} would be sent")
         return []
     # Final protection even if callers bypass the normal channel scan.
-    videos = [v for v in videos if not is_excluded_channel(v.get('channel_id'))]
+    videos = [v for v in videos if not is_excluded_channel(v.get('channel_id'), v.get('channel'))]
     if not videos:
         print("⚠️ No new videos to send.")
         return []
@@ -878,7 +880,7 @@ def run():
     # even if a newer burst of uploads pushes those IDs beyond the last five.
     retry_ids = list(held.values()) + list(pending.values())
     videos, run_start = get_reactions_with_stats(held=retry_ids)
-    videos = [v for v in videos if not is_excluded_channel(v.get('channel_id'))]
+    videos = [v for v in videos if not is_excluded_channel(v.get('channel_id'), v.get('channel'))]
 
     if not last_published:
         if DRY_RUN:
