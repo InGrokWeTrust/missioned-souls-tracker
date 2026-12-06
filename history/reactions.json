@@ -661,7 +661,8 @@
     "i6tgR-ktGxI",
     "j8lJ3AgSkC0",
     "mA97unHZ9AQ",
-    "o4RSWhO6yhg"
+    "o4RSWhO6yhg",
+    "ST0yMhXgVLU"
   ],
   "reaction_queue": {
     "version": 1,
@@ -716,6 +717,5 @@
     ],
     "last_published_at": "2026-12-06T11:30:03Z",
     "last_complete_scan_at": "2026-12-06T17:10:52.099656+00:00"
-  },
-  "unconfirmed_discord_video_id": "ST0yMhXgVLU"
+  }
 }
