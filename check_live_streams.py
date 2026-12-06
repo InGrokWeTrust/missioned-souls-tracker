@@ -196,8 +196,8 @@ def find_active_live_streams():
         vid = (item.get('id') or {}).get('videoId')
         if not vid:
             continue
-        if is_excluded_channel(snippet.get('channelId')):
-            print(f"  🚫 Skipping excluded HCJB channel: {snippet.get('channelId')}")
+        if is_excluded_channel(snippet.get('channelId'), snippet.get('channelTitle')):
+            print(f"  🚫 Skipping excluded channel: {snippet.get('channelId')}")
             continue
         if CHANNEL_NAME.lower() not in snippet.get('title', '').lower():
             print(f"  ⏭️ [title mismatch] {snippet.get('title', '')[:55]}")
@@ -219,7 +219,7 @@ def find_active_live_streams():
         snippet = detail.get('snippet') or {}
         original = matches[vid]['snippet']
         cid = snippet.get('channelId')
-        if not cid or cid != original.get('channelId') or is_excluded_channel(cid):
+        if not cid or cid != original.get('channelId') or is_excluded_channel(cid, snippet.get('channelTitle') or original.get('channelTitle')):
             continue
         title = snippet.get('title', '')
         if CHANNEL_NAME.lower() not in title.lower():
@@ -252,7 +252,7 @@ def send_to_discord(streams, run_start=None, seen_ids=None):
         print(f"🧪 DRY RUN: Discord live webhook suppressed; {len(streams)} would be sent")
         return []
     # Direct-caller safeguard against sending an excluded stream.
-    streams = [s for s in streams if not is_excluded_channel(s.get('channel_id'))]
+    streams = [s for s in streams if not is_excluded_channel(s.get('channel_id'), s.get('channel'))]
     if not streams:
         print("⚠️ No live streams to send.")
         return []
@@ -333,7 +333,7 @@ def run():
     print(f"📋 Previously sent IDs: {len(already_delivered)}\n")
 
     streams = find_active_live_streams()
-    streams = [s for s in streams if not is_excluded_channel(s.get('channel_id'))]
+    streams = [s for s in streams if not is_excluded_channel(s.get('channel_id'), s.get('channel'))]
     if not streams:
         print("ℹ️ No active Missioned Souls live streams found.")
         save_state(sent_ids)
