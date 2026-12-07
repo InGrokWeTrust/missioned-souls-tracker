@@ -717,7 +717,9 @@ def get_reactions_with_stats(*, held=None, scan_gaps=None, gap_handoff=None):
         print()
 
     print(f"📊 Stage 1 — Channel scan:")
-    print(f"   Channels checked         : {len(tracked)}")
+    print(f"   Channels checked         : {successful_channels}")
+    if unavailable_channels:
+        print(f"   Unavailable channels     : {len(unavailable_channels)} (recovery anchors retained)")
     print(f"   Videos scanned           : {scanned_count}")
     print(f"   MS keyword matches       : {normal_matches}")
     print(f"   No MS mention (skipped)  : {no_ms_count}\n")
