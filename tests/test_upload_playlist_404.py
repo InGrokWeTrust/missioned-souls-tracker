@@ -101,5 +101,150 @@ class Upload404Tests(unittest.TestCase):
         self.assertNotIn(CID, str(result))
         self.assertNotIn("https://", str(result))
 
+
+# Permanent queue and channel-specific coverage recovery use a simulated
+# GitHub Contents ledger; no real Discord or YouTube calls.
+import json
+import tempfile
+from datetime import datetime, timezone
+from pathlib import Path
+import notification_history as history
+from test_durable_remote_delivery_gate import FakeGitHubContents
+from test_incomplete_channel_scan import item, details
+
+HEALTHY = "UCHealthyChannel"
+BROKEN = "UCBrokenChannel"
+VID_A = "healthvid01"
+VID_B = "recovervid1"
+START = "2026-11-05T00:00:00+00:00"
+BASE_PUB = "2026-11-04T23:00:00Z"
+FIRST = "2026-11-05T03:00:00Z"
+OLDER = "2026-11-05T01:00:00Z"
+
+class DurableChannelGapTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.path = Path(temp.name) / "last_run.json"
+        self.path.write_text(json.dumps({
+            "last_published_at": BASE_PUB, "last_complete_scan_at": START,
+            "pending_videos": [], "held_videos": [],
+        }), encoding="utf-8")
+        self.fake = FakeGitHubContents()
+        self.api = MagicMock()
+        self.registry = {HEALTHY: {"title": "Healthy Reactor"},
+                         BROKEN: {"title": "Unavailable Reactor"}}
+        self.api.channels.return_value.list.return_value.execute.return_value = channel_response(
+            cid=BROKEN, playlist="UU" + BROKEN[2:])
+        for p in (
+            patch.object(history, "_api_request", side_effect=self.fake.request),
+            patch.object(history, "HISTORY_ENABLED", True),
+            patch.object(tracker, "LAST_RUN_FILE", str(self.path)),
+            patch.object(tracker, "DRY_RUN", False),
+            patch.object(tracker, "FORCE_SEND_ALL", False),
+            patch.object(tracker, "load_tracked_channels", return_value=self.registry),
+            patch.object(tracker, "youtube", self.api),
+            patch.object(tracker.time, "sleep"),
+        ):
+            p.start()
+            self.addCleanup(p.stop)
+        p = patch.object(tracker.requests, "post", return_value=SimpleNamespace(status_code=204))
+        self.post = p.start()
+        self.addCleanup(p.stop)
+
+    def mock_details(self, *videos):
+        self.api.videos.return_value.list.return_value.execute.return_value = {
+            "items": [details(v) for v in videos]}
+
+    def page(self, video_id, stamp):
+        return {"items": [upload(video_id, stamp, reaction=True)]}
+
+    def broken_first_run(self):
+        self.mock_details(item(HEALTHY, VID_A, FIRST))
+        self.api.playlistItems.return_value.list.return_value.execute.side_effect = [
+            self.page(VID_A, FIRST), http(404), http(404)]
+        self.assertEqual([x["video_id"] for x in tracker.run()], [VID_A])
+        queue = history.read_reaction_queue()
+        self.assertEqual(queue["version"], 2)
+        self.assertEqual(queue["channel_scan_gaps"], {BROKEN: START})
+        self.assertEqual(self.fake.files["reactions"]["sent_video_ids"], [VID_A])
+        self.assertEqual(self.post.call_count, 1)
+        return queue
+
+    def test_healthy_channel_continues_and_old_gap_recovers_after_artifact_loss(self):
+        first = self.broken_first_run()
+        self.path.unlink()
+        self.mock_details(item(HEALTHY, VID_A, FIRST), item(BROKEN, VID_B, OLDER))
+        self.api.playlistItems.return_value.list.return_value.execute.side_effect = [
+            self.page(VID_A, FIRST),
+            {"items": [upload("newerother1", FIRST)], "nextPageToken": "older"},
+            self.page(VID_B, OLDER)]
+        self.assertEqual([x["video_id"] for x in tracker.run()], [VID_B])
+        queue = history.read_reaction_queue()
+        self.assertEqual(queue["version"], 1)
+        self.assertNotIn("channel_scan_gaps", queue)
+        self.assertEqual(queue["last_published_at"], FIRST)
+        self.assertEqual(self.fake.files["reactions"]["sent_video_ids"], [VID_A, VID_B])
+        self.assertEqual(self.post.call_count, 2)
+
+    def test_persistent_404_never_advances_affected_anchor(self):
+        self.broken_first_run()
+        self.api.playlistItems.return_value.list.return_value.execute.side_effect = [
+            self.page(VID_A, FIRST), http(404), http(404)]
+        self.assertEqual(tracker.run(), [])
+        self.assertEqual(history.read_reaction_queue()["channel_scan_gaps"], {BROKEN: START})
+        self.assertEqual(self.post.call_count, 1)
+
+    def test_non_404_error_still_blocks_global_checkpoint(self):
+        self.broken_first_run()
+        prior = history.read_reaction_queue()
+        self.api.playlistItems.return_value.list.return_value.execute.side_effect = [
+            self.page(VID_A, FIRST), http(403)]
+        with self.assertRaisesRegex(RuntimeError, "HTTP 403"):
+            tracker.run()
+        self.assertEqual(history.read_reaction_queue(), prior)
+        self.assertEqual(self.post.call_count, 1)
+
+    def test_legacy_no_scan_anchor_cannot_isolate(self):
+        local = json.loads(self.path.read_text())
+        local.pop("last_complete_scan_at")
+        self.path.write_text(json.dumps(local))
+        self.api.playlistItems.return_value.list.return_value.execute.side_effect = [
+            self.page(VID_A, FIRST), http(404), http(404)]
+        with self.assertRaisesRegex(RuntimeError, "HTTP 404"):
+            tracker.run()
+        self.post.assert_not_called()
+
+    def test_gap_over_bounded_capacity_stays_unresolved(self):
+        self.broken_first_run()
+        self.api.playlistItems.return_value.list.return_value.execute.side_effect = [
+            self.page(VID_A, FIRST),
+            {"items": [upload("recent00001", FIRST)], "nextPageToken": "two"},
+            {"items": [upload("recent00002", FIRST)], "nextPageToken": "three"}]
+        self.assertEqual(tracker.run(), [])
+        self.assertEqual(history.read_reaction_queue()["channel_scan_gaps"], {BROKEN: START})
+        self.assertEqual(self.post.call_count, 1)
+
+    def test_dry_run_does_not_commit_gap(self):
+        tracker.restore_durable_queue()
+        before = self.path.read_bytes()
+        prior = history.read_reaction_queue()
+        self.mock_details(item(HEALTHY, VID_A, FIRST))
+        self.api.playlistItems.return_value.list.return_value.execute.side_effect = [
+            self.page(VID_A, FIRST), http(404), http(404)]
+        with patch.object(tracker, "DRY_RUN", True):
+            self.assertEqual(tracker.run(), [])
+        self.assertEqual(self.path.read_bytes(), before)
+        self.assertEqual(history.read_reaction_queue(), prior)
+        self.post.assert_not_called()
+
+    def test_malformed_gap_is_rejected(self):
+        base = {"version": 2, "pending_videos": [], "held_videos": [],
+                "last_published_at": BASE_PUB, "last_complete_scan_at": START}
+        for gaps in ({}, {BROKEN: "bad timestamp"}, {BROKEN: FIRST}, []):
+            with self.subTest(gaps=gaps), self.assertRaises(ValueError):
+                history._validate_reaction_queue({**base, "channel_scan_gaps": gaps})
+
+
 if __name__ == "__main__":
     unittest.main()
