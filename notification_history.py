@@ -7,6 +7,7 @@ import base64
 import json
 import os
 import time
+from datetime import datetime, timezone
 from urllib.error import HTTPError
 from urllib.parse import quote
 from urllib.request import Request, urlopen
@@ -63,12 +64,44 @@ MAX_QUEUE_READY = 2000
 MAX_QUEUE_HELD = 200
 
 
+MAX_CHANNEL_SCAN_GAPS = 2000
+
+
+def validate_channel_scan_gaps(gaps, complete_scan_at):
+    """Validate retained channel-specific coverage against the healthy anchor."""
+    if not isinstance(gaps, dict) or len(gaps) > MAX_CHANNEL_SCAN_GAPS:
+        raise ValueError("Invalid durable channel scan gaps")
+    if not gaps:
+        return {}
+    def utc(value):
+        if not isinstance(value, str) or not value or len(value) > 128:
+            raise ValueError("Invalid durable channel scan gap timestamp")
+        try:
+            dt = datetime.fromisoformat(value.replace("Z", "+00:00"))
+            if dt.tzinfo is None:
+                raise ValueError("Timestamp requires timezone")
+            return dt.astimezone(timezone.utc)
+        except (ValueError, TypeError, OverflowError):
+            raise ValueError("Invalid durable channel scan gap timestamp") from None
+    boundary = utc(complete_scan_at)
+    for cid, anchor in gaps.items():
+        if not isinstance(cid, str) or not cid or len(cid) > 128:
+            raise ValueError("Invalid durable channel scan gap ID")
+        if utc(anchor) > boundary:
+            raise ValueError("Durable channel scan gap exceeds healthy coverage")
+    return dict(gaps)
+
+
 def _validate_reaction_queue(state):
-    """Canonical queue snapshot; never infer successful delivery from queue IDs."""
-    if not isinstance(state, dict) or state.get("version") != 1:
+    """Canonical queue snapshot; never infer successful delivery from queue IDs.
+
+    Version 2 is used only while coverage gaps exist: older software refuses
+    that version rather than silently dropping unresolved channel anchors.
+    """
+    if not isinstance(state, dict) or state.get("version") not in (1, 2):
         raise ValueError("Invalid durable reaction queue version")
     seen = set()
-    result = {"version": 1}
+    result = {"version": state["version"]}
     for key, limit in (("pending_videos", MAX_QUEUE_READY),
                        ("held_videos", MAX_QUEUE_HELD)):
         values = state.get(key)
@@ -94,6 +127,14 @@ def _validate_reaction_queue(state):
         if value is not None and (not isinstance(value, str) or not value):
             raise ValueError("Invalid durable reaction queue timestamp: " + key)
         result[key] = value
+    if state["version"] == 2:
+        gaps = validate_channel_scan_gaps(state.get("channel_scan_gaps"),
+                                          result["last_complete_scan_at"])
+        if not gaps:
+            raise ValueError("Version 2 requires unresolved channel scan gaps")
+        result["channel_scan_gaps"] = gaps
+    elif "channel_scan_gaps" in state:
+        raise ValueError("Channel scan gaps require version 2")
     return result
 
 
