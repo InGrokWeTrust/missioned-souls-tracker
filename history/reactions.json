@@ -667,7 +667,7 @@
     "DBtALvelkAE"
   ],
   "reaction_queue": {
-    "version": 1,
+    "version": 2,
     "pending_videos": [
       {
         "video_id": "wNNiUWTKbVg",
@@ -728,6 +728,9 @@
       }
     ],
     "last_published_at": "2026-12-06T18:15:46Z",
-    "last_complete_scan_at": "2026-12-06T21:10:54.353060+00:00"
+    "last_complete_scan_at": "2026-12-07T09:42:45.009303+00:00",
+    "channel_scan_gaps": {
+      "UCWfNTZfOvV2mgMbuLDaXnWQ": "2026-12-06T21:10:54.353060+00:00"
+    }
   }
 }
