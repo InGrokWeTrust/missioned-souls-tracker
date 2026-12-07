@@ -673,7 +673,8 @@
     "D7L0KvepnRw",
     "_dmXZUJ27NE",
     "XfQBs16cQvc",
-    "br-GSpza0_4"
+    "br-GSpza0_4",
+    "CC8ng7bajtQ"
   ],
   "reaction_queue": {
     "version": 2,
@@ -736,6 +737,5 @@
     "channel_scan_gaps": {
       "UCWfNTZfOvV2mgMbuLDaXnWQ": "2026-12-06T21:10:54.353060+00:00"
     }
-  },
-  "unconfirmed_discord_video_id": "CC8ng7bajtQ"
+  }
 }
