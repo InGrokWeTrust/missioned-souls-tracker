@@ -8,7 +8,8 @@ from zoneinfo import ZoneInfo
 from googleapiclient.discovery import build
 from notification_history import (read_ids, save_ids, reserve_delivery,
                                   confirm_delivery, reject_delivery,
-                                  read_reaction_queue, save_reaction_queue)
+                                  read_reaction_queue, save_reaction_queue,
+                                  validate_channel_scan_gaps)
 from channel_exclusions import is_excluded_channel
 from discovery_video_handoff import handoff_for_scan
 from thumbnail_policy import select_thumbnail, valid_thumbnail, require_thumbnails
@@ -68,13 +69,19 @@ def _queue_snapshot(data):
 
     Local Discord attempt markers remain separate and never count as delivery.
     """
-    return {
+    snapshot = {
         "version": 1,
         "pending_videos": data.get("pending_videos", []),
         "held_videos": data.get("held_videos", []),
         "last_published_at": data.get("last_published_at"),
         "last_complete_scan_at": data.get("last_complete_scan_at"),
     }
+    gaps = validate_channel_scan_gaps(data.get("channel_scan_gaps", {}),
+                                      snapshot["last_complete_scan_at"])
+    if gaps:
+        snapshot["version"] = 2
+        snapshot["channel_scan_gaps"] = gaps
+    return snapshot
 
 
 def _save_queue_and_bookmark(data):
@@ -131,7 +138,7 @@ def restore_durable_queue():
         local = {}
     merged = dict(local)
     for key in ("pending_videos", "held_videos",
-                "last_published_at", "last_complete_scan_at"):
+                "last_published_at", "last_complete_scan_at", "channel_scan_gaps"):
         if remote.get(key) is None:
             merged.pop(key, None)
         else:
@@ -162,8 +169,14 @@ def load_complete_scan():
     return _parse_utc_timestamp(value) if value is not None else None
 
 
-def save_complete_scan(run_start):
-    """Store only a fully verified run's scan timestamp, never a partial one."""
+def load_channel_scan_gaps():
+    data = _read_bookmark()
+    return validate_channel_scan_gaps(data.get("channel_scan_gaps", {}),
+                                      data.get("last_complete_scan_at"))
+
+
+def save_complete_scan(run_start, *, scan_gaps=None):
+    """Advance healthy coverage only with unresolved anchors retained."""
     if DRY_RUN:
         return
     data = _read_bookmark()
@@ -172,8 +185,16 @@ def save_complete_scan(run_start):
     if previous is not None and current < previous:
         raise RuntimeError("Complete-scan time moved backwards; refusing checkpoint")
     data["last_complete_scan_at"] = current.isoformat()
+    if scan_gaps is not None:
+        if scan_gaps:
+            data["channel_scan_gaps"] = scan_gaps
+        else:
+            data.pop("channel_scan_gaps", None)
     _save_queue_and_bookmark(data)
-    print("💾 Complete YouTube uploads scan checkpoint saved")
+    if data.get("channel_scan_gaps"):
+        print(f"💾 Healthy uploads scan checkpoint saved; {len(data['channel_scan_gaps'])} unresolved channel gap(s) retained")
+    else:
+        print("💾 Complete YouTube uploads scan checkpoint saved")
 
 
 def load_held_videos():
@@ -442,10 +463,21 @@ def format_published_time(published_at_iso):
         return ""
 
 
+class UploadsPlaylistUnavailable(RuntimeError):
+    """A channel-specific first-page 404 after official playlist resolution."""
+
+
+class ChannelCatchupCapacityExceeded(RuntimeError):
+    """The bounded upload pages do not reach this channel's recovery anchor."""
+
+
 def fetch_channel_videos(channel_id, channel_title):
     """Fetch 50 uploads for one quota unit; paginate only a recent burst."""
     uploads_playlist_id = "UU" + channel_id[2:]
     complete_scan = load_complete_scan()
+    gap = load_channel_scan_gaps().get(channel_id)
+    if gap is not None:
+        complete_scan = _parse_utc_timestamp(gap)
     videos = []
     seen_ids = set()
     next_token = None
@@ -457,6 +489,7 @@ def fetch_channel_videos(channel_id, channel_title):
                 "maxResults": MAX_VIDEOS_PER_CHANNEL}
         if next_token is not None:
             args["pageToken"] = next_token
+        isolatable_404 = False
         try:
             try:
                 response = youtube.playlistItems().list(**args).execute()
@@ -469,6 +502,9 @@ def fetch_channel_videos(channel_id, channel_title):
                     part="contentDetails", id=channel_id
                 ).execute()
                 items = metadata.get("items") if isinstance(metadata, dict) else None
+                if isinstance(items, list) and not items:
+                    isolatable_404 = True
+                    raise
                 if not isinstance(items, list) or len(items) != 1:
                     raise
                 channel = items[0]
@@ -485,12 +521,14 @@ def fetch_channel_videos(channel_id, channel_title):
                 print(f"⚠️ Uploads playlist returned HTTP 404; retrying official playlist for {channel_id}")
                 # One bounded retry, including when the official ID is the
                 # same. A second failure is still an incomplete scan.
+                isolatable_404 = True
                 response = youtube.playlistItems().list(**args).execute()
         except Exception as exc:
             # Never include raw exceptions: their API URLs may contain keys.
             status = getattr(getattr(exc, "resp", None), "status", None)
             code = str(status) if isinstance(status, int) else "unknown"
-            raise RuntimeError(
+            error_type = UploadsPlaylistUnavailable if isolatable_404 and status == 404 else RuntimeError
+            raise error_type(
                 f"Incomplete YouTube channel scan for {channel_id} "
                 f"({type(exc).__name__}, HTTP {code}); cutoff withheld"
             ) from None
@@ -547,7 +585,7 @@ def fetch_channel_videos(channel_id, channel_title):
         if complete_scan is None or reached_anchor or not token:
             break
         if page + 1 >= MAX_UPLOAD_PAGES_PER_CHANNEL:
-            raise RuntimeError(
+            raise ChannelCatchupCapacityExceeded(
                 f"Catch-up capacity exceeded for {channel_id}: over "
                 f"{MAX_VIDEOS_PER_CHANNEL * MAX_UPLOAD_PAGES_PER_CHANNEL} "
                 "uploads since the last complete scan; cutoff withheld"
@@ -563,7 +601,7 @@ def fetch_channel_videos(channel_id, channel_title):
 
     return videos
 
-def get_reactions_with_stats(*, held=None):
+def get_reactions_with_stats(*, held=None, scan_gaps=None, gap_handoff=None):
     run_start = datetime.now(timezone.utc)
     print(f"🔍 Checking {CHANNEL_NAME} reactions from tracked channels...")
     print(f"⏰ Run started at: {run_start.strftime('%Y-%m-%d %H:%M:%S UTC')}\n")
@@ -579,10 +617,35 @@ def get_reactions_with_stats(*, held=None):
     no_ms_count = 0
     silent_channels = []
 
+    successful_channels = 0
+    unavailable_channels = set()
+    prior_anchor = load_complete_scan()
     for channel_id, info in tracked.items():
         channel_title = info.get('title', channel_id) if isinstance(info, dict) else str(info)
 
-        videos = fetch_channel_videos(channel_id, channel_title)
+        try:
+            videos = fetch_channel_videos(channel_id, channel_title)
+        except UploadsPlaylistUnavailable:
+            # Never seed an unknown coverage position; legacy state must
+            # first complete a scan. Retain the ORIGINAL anchor on repeats.
+            if scan_gaps is None or prior_anchor is None:
+                raise
+            scan_gaps.setdefault(channel_id, prior_anchor.isoformat())
+            unavailable_channels.add(channel_id)
+            print(f"::warning::Uploads unavailable for {channel_id}; channel coverage retained for retry")
+            continue
+        except ChannelCatchupCapacityExceeded:
+            # A long-running unresolved gap must not freeze healthy channels
+            # again, nor be cleared when the bounded recovery window is too small.
+            if scan_gaps is None or channel_id not in scan_gaps:
+                raise
+            unavailable_channels.add(channel_id)
+            print(f"::warning::Recovery capacity exceeded for {channel_id}; original channel coverage retained; operator review needed")
+            continue
+        successful_channels += 1
+        if scan_gaps is not None and channel_id in scan_gaps:
+            del scan_gaps[channel_id]
+            print(f"✅ Recovered uploads coverage for {channel_id}")
         reaction_videos = [v for v in videos if is_missioned_souls_reaction(v['title'])]
         no_ms_count += len(videos) - len(reaction_videos)
 
@@ -591,6 +654,9 @@ def get_reactions_with_stats(*, held=None):
 
         if not reaction_videos:
             silent_channels.append(channel_title)
+
+    if not successful_channels and unavailable_channels:
+        raise RuntimeError("No healthy tracked channels completed; scan cutoff withheld")
 
     # Preserve the original 5-upload scan. Discovery and deferred releases
     # contribute exact IDs that can have fallen outside that window.
@@ -602,6 +668,10 @@ def get_reactions_with_stats(*, held=None):
         if cid not in tracked or is_excluded_channel(cid):
             continue
         source_ids.add(vid)
+        # Preserve exact discovery IDs if a channel's playlist remains
+        # unavailable, even when the discovery hint later expires.
+        if gap_handoff is not None and cid in unavailable_channels:
+            gap_handoff.append({"channel_id": cid, "video_id": vid, "published_at": published})
         if vid in by_id:
             by_id[vid]['discovery_handoff'] = True
             continue
@@ -647,7 +717,9 @@ def get_reactions_with_stats(*, held=None):
         print()
 
     print(f"📊 Stage 1 — Channel scan:")
-    print(f"   Channels checked         : {len(tracked)}")
+    print(f"   Channels checked         : {successful_channels}")
+    if unavailable_channels:
+        print(f"   Unavailable channels     : {len(unavailable_channels)} (recovery anchors retained)")
     print(f"   Videos scanned           : {scanned_count}")
     print(f"   MS keyword matches       : {normal_matches}")
     print(f"   No MS mention (skipped)  : {no_ms_count}\n")
@@ -859,6 +931,9 @@ def run():
 
     last_published = load_last_run()
     prior_complete_scan = load_complete_scan()
+    prior_gaps = load_channel_scan_gaps()
+    scan_gaps = dict(prior_gaps)
+    gap_handoff = []
     original_held = load_held_videos()
     original_pending = load_pending_videos()
 
@@ -879,7 +954,12 @@ def run():
     # Reconfirm exact pending IDs alongside waiting and discovery source IDs
     # even if a newer burst of uploads pushes those IDs beyond the last five.
     retry_ids = list(held.values()) + list(pending.values())
-    videos, run_start = get_reactions_with_stats(held=retry_ids)
+    videos, run_start = get_reactions_with_stats(
+        held=retry_ids, scan_gaps=scan_gaps, gap_handoff=gap_handoff)
+    for record in gap_handoff:
+        vid = record["video_id"]
+        if allowed(record) and vid not in pending and vid not in held:
+            held[vid] = record
     videos = [v for v in videos if not is_excluded_channel(v.get('channel_id'), v.get('channel'))]
 
     if not last_published:
@@ -895,7 +975,7 @@ def run():
             print(f"📌 Initial bookmark set without Discord delivery: {newest}")
         if len(held) != len(original_held) or len(pending) != len(original_pending):
             save_notification_queue(held, pending)
-        save_complete_scan(run_start)
+        save_complete_scan(run_start, scan_gaps=scan_gaps)
         print("\n🎉 All done!")
         return []
 
@@ -909,10 +989,12 @@ def run():
         # Original title matching remains unchanged inside the scan.
         # The IDs already queued or discovered are not discarded merely
         # because their published timestamp precedes the advancing cutoff.
+        channel_anchor = (_parse_utc_timestamp(prior_gaps[video["channel_id"]])
+                          if video["channel_id"] in prior_gaps else prior_complete_scan)
         allowed_candidate = (FORCE_SEND_ALL or video['published_at'] > last_published
-                             or (prior_complete_scan is not None
+                             or (channel_anchor is not None
                                  and _parse_utc_timestamp(video['published_at'])
-                                 > prior_complete_scan)
+                                 > channel_anchor)
                              or video.get('discovery_handoff')
                              or vid in held or vid in pending)
         if not allowed_candidate:
@@ -941,10 +1023,10 @@ def run():
             or list(pending.values()) != original_pending) and not DRY_RUN:
         save_notification_queue(held, pending)
 
-    # All channels and detail batches completed; the full ready/held queue
-    # has been staged. Advance the scan anchor before irreversible webhooks.
+    # The entire ready/held queue is already staged. Atomically persist the
+    # healthy scan anchor AND all unresolved channel anchors before posting.
     # Delivery failures preserve unsent IDs through the pending queue.
-    save_complete_scan(run_start)
+    save_complete_scan(run_start, scan_gaps=scan_gaps)
 
     chosen = sorted(ready.values(), key=lambda v: (
         v['published_at'], v['video_id']))[:MAX_TO_SEND]
