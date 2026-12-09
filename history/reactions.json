@@ -685,7 +685,8 @@
     "sdx4_XKd-ao",
     "kXzMgf9PRbI",
     "KPKdG8NrGtQ",
-    "pLrrrqdjGSQ"
+    "pLrrrqdjGSQ",
+    "rH1fOjgwDoY"
   ],
   "reaction_queue": {
     "version": 2,
@@ -753,6 +754,5 @@
     "channel_scan_gaps": {
       "UCWfNTZfOvV2mgMbuLDaXnWQ": "2026-12-06T21:10:54.353060+00:00"
     }
-  },
-  "unconfirmed_discord_video_id": "rH1fOjgwDoY"
+  }
 }
