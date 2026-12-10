@@ -704,7 +704,8 @@
     "kg-mPEfqiyk",
     "gJ42uEG8osE",
     "waoMNWojqFk",
-    "H4kMfI4eJCo"
+    "H4kMfI4eJCo",
+    "cHoAlGEiZWM"
   ],
   "reaction_queue": {
     "version": 2,
@@ -772,6 +773,5 @@
     "channel_scan_gaps": {
       "UCWfNTZfOvV2mgMbuLDaXnWQ": "2026-12-06T21:10:54.353060+00:00"
     }
-  },
-  "unconfirmed_discord_video_id": "cHoAlGEiZWM"
+  }
 }
