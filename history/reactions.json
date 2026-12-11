@@ -706,7 +706,8 @@
     "waoMNWojqFk",
     "H4kMfI4eJCo",
     "cHoAlGEiZWM",
-    "2YbNB2daoik"
+    "2YbNB2daoik",
+    "y-4K1pmsTpk"
   ],
   "reaction_queue": {
     "version": 2,
@@ -774,6 +775,5 @@
     "channel_scan_gaps": {
       "UCWfNTZfOvV2mgMbuLDaXnWQ": "2026-12-06T21:10:54.353060+00:00"
     }
-  },
-  "unconfirmed_discord_video_id": "y-4K1pmsTpk"
+  }
 }
