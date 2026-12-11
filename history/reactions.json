@@ -717,7 +717,8 @@
     "NvXZfRvwgQM",
     "MuZMcbL2f0I",
     "G4QNC8qLMYQ",
-    "Fuc7hRSk0VY"
+    "Fuc7hRSk0VY",
+    "_lIiCyKQ0CQ"
   ],
   "reaction_queue": {
     "version": 2,
@@ -780,6 +781,5 @@
     "channel_scan_gaps": {
       "UCWfNTZfOvV2mgMbuLDaXnWQ": "2026-12-06T21:10:54.353060+00:00"
     }
-  },
-  "unconfirmed_discord_video_id": "_lIiCyKQ0CQ"
+  }
 }
