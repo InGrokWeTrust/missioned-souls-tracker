@@ -728,7 +728,8 @@
     "GUMFk2EcJE0",
     "ELeW2SNHvKc",
     "vt_en9C79DA",
-    "d50-11a9ooA"
+    "d50-11a9ooA",
+    "ONjWleEyVhY"
   ],
   "reaction_queue": {
     "version": 2,
@@ -781,6 +782,5 @@
     "channel_scan_gaps": {
       "UCWfNTZfOvV2mgMbuLDaXnWQ": "2026-12-06T21:10:54.353060+00:00"
     }
-  },
-  "unconfirmed_discord_video_id": "ONjWleEyVhY"
+  }
 }
