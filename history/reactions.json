@@ -741,7 +741,8 @@
     "4ZZZNF7d62k",
     "beAaprzsPyQ",
     "3d1u0YkMBNo",
-    "knXpyMsIyvE"
+    "knXpyMsIyvE",
+    "0mlpxZ9TfjY"
   ],
   "reaction_queue": {
     "version": 2,
@@ -814,6 +815,5 @@
     "channel_scan_gaps": {
       "UCWfNTZfOvV2mgMbuLDaXnWQ": "2026-12-06T21:10:54.353060+00:00"
     }
-  },
-  "unconfirmed_discord_video_id": "0mlpxZ9TfjY"
+  }
 }
