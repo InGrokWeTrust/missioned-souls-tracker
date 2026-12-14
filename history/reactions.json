@@ -743,7 +743,38 @@
   ],
   "reaction_queue": {
     "version": 2,
-    "pending_videos": [],
+    "pending_videos": [
+      {
+        "video_id": "3d1u0YkMBNo",
+        "channel_id": "UCvEgHm5bWB8Rvla_Bxl83WA",
+        "published_at": "2026-12-14T14:19:20Z"
+      },
+      {
+        "video_id": "knXpyMsIyvE",
+        "channel_id": "UCjLSPiLvfo-1EDEQamZ87KQ",
+        "published_at": "2026-12-14T14:25:01Z"
+      },
+      {
+        "video_id": "0mlpxZ9TfjY",
+        "channel_id": "UC752MHKmtEWKUatODPZ5kKw",
+        "published_at": "2026-12-14T14:31:40Z"
+      },
+      {
+        "video_id": "FcTgJ7aRK4E",
+        "channel_id": "UC7cJCMIVAWDXgdL8pzqAy6g",
+        "published_at": "2026-12-14T14:41:39Z"
+      },
+      {
+        "video_id": "8flG9AMMTBs",
+        "channel_id": "UChsalzGhUr4efWHoJONnJ_g",
+        "published_at": "2026-12-14T14:45:24Z"
+      },
+      {
+        "video_id": "0aXAvDI2TTs",
+        "channel_id": "UC0fWDW-CjwgYOIWNVWJH0CQ",
+        "published_at": "2026-12-14T15:00:26Z"
+      }
+    ],
     "held_videos": [
       {
         "video_id": "93WO9jYFrbo",
