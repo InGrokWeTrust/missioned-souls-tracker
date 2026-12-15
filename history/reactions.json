@@ -781,7 +781,13 @@
   ],
   "reaction_queue": {
     "version": 2,
-    "pending_videos": [],
+    "pending_videos": [
+      {
+        "video_id": "RmWiN2OWp_0",
+        "channel_id": "UCz-TAdUNEv1cZXt0_kw8bgg",
+        "published_at": "2026-12-15T20:02:18Z"
+      }
+    ],
     "held_videos": [
       {
         "video_id": "93WO9jYFrbo",
@@ -812,6 +818,11 @@
         "video_id": "eKTraLRlu7g",
         "channel_id": "UCIVmJPriTtfAjpY2AM5i0hw",
         "published_at": "2026-12-14T18:41:48Z"
+      },
+      {
+        "video_id": "d5LzAaK0ptQ",
+        "channel_id": "UCP-kGozEU2blvmzI8jNCoKg",
+        "published_at": "2026-12-15T19:25:49Z"
       }
     ],
     "last_published_at": "2026-12-15T19:00:36Z",
