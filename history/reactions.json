@@ -775,7 +775,8 @@
     "FuYweeu_CRI",
     "754FtIY6N_c",
     "CK9lLywSgFQ",
-    "FpD7dIpKn8E"
+    "FpD7dIpKn8E",
+    "oLohmOwxSsM"
   ],
   "reaction_queue": {
     "version": 2,
@@ -833,6 +834,5 @@
     "channel_scan_gaps": {
       "UCWfNTZfOvV2mgMbuLDaXnWQ": "2026-12-06T21:10:54.353060+00:00"
     }
-  },
-  "unconfirmed_discord_video_id": "oLohmOwxSsM"
+  }
 }
