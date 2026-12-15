@@ -761,7 +761,8 @@
     "nsiSthwHHx8",
     "egHRHEuZVrY",
     "XFemsr9wNTI",
-    "T5R3S89ziZk"
+    "T5R3S89ziZk",
+    "HrVXij9aCUQ"
   ],
   "reaction_queue": {
     "version": 2,
@@ -824,6 +825,5 @@
     "channel_scan_gaps": {
       "UCWfNTZfOvV2mgMbuLDaXnWQ": "2026-12-06T21:10:54.353060+00:00"
     }
-  },
-  "unconfirmed_discord_video_id": "HrVXij9aCUQ"
+  }
 }
