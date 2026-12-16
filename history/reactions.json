@@ -789,7 +789,8 @@
     "MONz_l66ji8",
     "cmxzcMugbcE",
     "9lxoHAsfShs",
-    "dIXFXEi097E"
+    "dIXFXEi097E",
+    "_ybfZaYBcis"
   ],
   "reaction_queue": {
     "version": 2,
@@ -847,6 +848,5 @@
     "channel_scan_gaps": {
       "UCWfNTZfOvV2mgMbuLDaXnWQ": "2026-12-06T21:10:54.353060+00:00"
     }
-  },
-  "unconfirmed_discord_video_id": "_ybfZaYBcis"
+  }
 }
