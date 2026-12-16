@@ -787,7 +787,8 @@
     "KzNok_kHESM",
     "oHDNodyXEt0",
     "MONz_l66ji8",
-    "cmxzcMugbcE"
+    "cmxzcMugbcE",
+    "9lxoHAsfShs"
   ],
   "reaction_queue": {
     "version": 2,
@@ -855,6 +856,5 @@
     "channel_scan_gaps": {
       "UCWfNTZfOvV2mgMbuLDaXnWQ": "2026-12-06T21:10:54.353060+00:00"
     }
-  },
-  "unconfirmed_discord_video_id": "9lxoHAsfShs"
+  }
 }
