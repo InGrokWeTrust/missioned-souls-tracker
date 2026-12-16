@@ -790,13 +790,7 @@
   ],
   "reaction_queue": {
     "version": 2,
-    "pending_videos": [
-      {
-        "video_id": "MONz_l66ji8",
-        "channel_id": "UCIX9qg7gttMdaSrjnZaC8jg",
-        "published_at": "2026-12-16T02:29:31Z"
-      }
-    ],
+    "pending_videos": [],
     "held_videos": [
       {
         "video_id": "93WO9jYFrbo",
