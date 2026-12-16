@@ -781,7 +781,8 @@
     "RmWiN2OWp_0",
     "UuJT3st_8kE",
     "tOXDb7WeVE8",
-    "LPTJpoqW_0c"
+    "LPTJpoqW_0c",
+    "9eiC_4AAWlk"
   ],
   "reaction_queue": {
     "version": 2,
@@ -844,6 +845,5 @@
     "channel_scan_gaps": {
       "UCWfNTZfOvV2mgMbuLDaXnWQ": "2026-12-06T21:10:54.353060+00:00"
     }
-  },
-  "unconfirmed_discord_video_id": "9eiC_4AAWlk"
+  }
 }
