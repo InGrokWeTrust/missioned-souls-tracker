@@ -828,7 +828,8 @@
     "d0TBZMdxu6g",
     "I5M3MJylAPo",
     "1yckz-peWBI",
-    "aoLn74g2BL8"
+    "aoLn74g2BL8",
+    "5kIDVSCeB_A"
   ],
   "reaction_queue": {
     "version": 2,
@@ -901,6 +902,5 @@
     "channel_scan_gaps": {
       "UCWfNTZfOvV2mgMbuLDaXnWQ": "2026-12-06T21:10:54.353060+00:00"
     }
-  },
-  "unconfirmed_discord_video_id": "5kIDVSCeB_A"
+  }
 }
