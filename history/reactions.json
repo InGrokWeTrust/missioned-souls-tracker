@@ -803,7 +803,8 @@
     "QP9G1lLUbXE",
     "k54tewJarBI",
     "O489i1nOMwA",
-    "im1nvLzdnK4"
+    "im1nvLzdnK4",
+    "PmM8DobtldM"
   ],
   "reaction_queue": {
     "version": 2,
@@ -916,6 +917,5 @@
     "channel_scan_gaps": {
       "UCWfNTZfOvV2mgMbuLDaXnWQ": "2026-12-06T21:10:54.353060+00:00"
     }
-  },
-  "unconfirmed_discord_video_id": "PmM8DobtldM"
+  }
 }
