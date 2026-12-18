@@ -464,7 +464,7 @@ def format_published_time(published_at_iso):
 
 
 class UploadsPlaylistUnavailable(RuntimeError):
-    """A channel-specific first-page 404 after official playlist resolution."""
+    """A channel-specific uploads 404 with coverage retained for retry."""
 
 
 class ChannelCatchupCapacityExceeded(RuntimeError):
@@ -494,13 +494,24 @@ def fetch_channel_videos(channel_id, channel_title):
             try:
                 response = youtube.playlistItems().list(**args).execute()
             except Exception as initial:
-                # Only a first-page 404 can justify re-resolving the uploads
-                # playlist. Never reuse a pagination token for a new playlist.
-                if page != 0 or getattr(getattr(initial, "resp", None), "status", None) != 404:
+                status = getattr(getattr(initial, "resp", None), "status", None)
+                if status != 404:
                     raise
+                # A later-page 404 is also channel-specific. Do not reuse a
+                # pagination token for another playlist or report partial
+                # coverage as complete; retry from the saved channel anchor.
+                if page != 0:
+                    isolatable_404 = True
+                    raise
+                # The channel metadata lookup itself can return 404 when the
+                # channel is unavailable. Other HTTP errors remain fatal.
+                isolatable_404 = True
                 metadata = youtube.channels().list(
                     part="contentDetails", id=channel_id
                 ).execute()
+                # Malformed or mismatched successful metadata is not evidence
+                # of a channel-specific outage. Fail closed in those cases.
+                isolatable_404 = False
                 items = metadata.get("items") if isinstance(metadata, dict) else None
                 if isinstance(items, list) and not items:
                     isolatable_404 = True
@@ -511,9 +522,19 @@ def fetch_channel_videos(channel_id, channel_title):
                 if not isinstance(channel, dict) or channel.get("id") != channel_id:
                     raise
                 details = channel.get("contentDetails")
-                related = details.get("relatedPlaylists") if isinstance(details, dict) else None
-                official = related.get("uploads") if isinstance(related, dict) else None
-                if (not isinstance(official, str) or not official
+                if details is not None and not isinstance(details, dict):
+                    raise
+                related = details.get("relatedPlaylists") if details is not None else None
+                if related is not None and not isinstance(related, dict):
+                    raise
+                official = related.get("uploads") if related is not None else None
+                # A verified channel may have no exposed uploads playlist.
+                # The original 404 still represents incomplete coverage,
+                # not an empty playlist. Preserve this channel for retry.
+                if official is None or official == "":
+                    isolatable_404 = True
+                    raise
+                if (not isinstance(official, str)
                         or len(official) > 128 or any(c.isspace() for c in official)):
                     raise
                 uploads_playlist_id = official
