@@ -1,4 +1,4 @@
-"""Offline first-page 404 recovery; never guess an empty uploads playlist."""
+"""Offline channel-specific 404 recovery; never guess an empty uploads playlist."""
 import os
 import unittest
 from unittest.mock import MagicMock, patch
@@ -55,22 +55,53 @@ class Upload404Tests(unittest.TestCase):
 
     def test_persistent_404_fails_closed(self):
         api = self.api([http(404), http(404)], channel_response(playlist=EXPECTED))
-        with self.assertRaisesRegex(RuntimeError, "Incomplete YouTube channel scan.*HTTP 404.*cutoff withheld") as exc:
+        with self.assertRaisesRegex(tracker.UploadsPlaylistUnavailable, "Incomplete YouTube channel scan.*HTTP 404.*cutoff withheld") as exc:
             self.fetch(api)
         self.assertNotIn("never-print", str(exc.exception))
         self.assertEqual(api.playlistItems.return_value.list.call_count, 2)
 
     def test_missing_channel_metadata_not_empty_uploads(self):
         api = self.api([http(404)], {"items": []})
-        with self.assertRaisesRegex(RuntimeError, "Incomplete YouTube channel scan.*HTTP 404"):
+        with self.assertRaisesRegex(tracker.UploadsPlaylistUnavailable, "Incomplete YouTube channel scan.*HTTP 404"):
             self.fetch(api)
         self.assertEqual(api.playlistItems.return_value.list.call_count, 1)
 
     def test_mismatched_channel_metadata_not_used(self):
         api = self.api([http(404)], channel_response(cid="UCWrong"))
-        with self.assertRaisesRegex(RuntimeError, "Incomplete YouTube channel scan"):
+        with self.assertRaisesRegex(RuntimeError, "Incomplete YouTube channel scan") as exc:
             self.fetch(api)
+        self.assertNotIsInstance(exc.exception, tracker.UploadsPlaylistUnavailable)
         self.assertEqual(api.playlistItems.return_value.list.call_count, 1)
+
+    def test_metadata_lookup_404_is_channel_specific(self):
+        api = self.api([http(404)], channel_response())
+        api.channels.return_value.list.return_value.execute.side_effect = http(404)
+        with self.assertRaisesRegex(tracker.UploadsPlaylistUnavailable, "HTTP 404") as exc:
+            self.fetch(api)
+        self.assertNotIn("never-print", str(exc.exception))
+        self.assertEqual(api.playlistItems.return_value.list.call_count, 1)
+        api.channels.return_value.list.assert_called_once_with(part="contentDetails", id=CID)
+        api.search.assert_not_called()
+
+    def test_matching_channel_without_uploads_is_channel_specific(self):
+        for metadata in ({"items": [{"id": CID}]},
+                         {"items": [{"id": CID, "contentDetails": {}}]},
+                         channel_response(playlist=None), channel_response(playlist="")):
+            with self.subTest(metadata=metadata):
+                api = self.api([http(404)], metadata)
+                with self.assertRaisesRegex(tracker.UploadsPlaylistUnavailable, "HTTP 404"):
+                    self.fetch(api)
+                self.assertEqual(api.playlistItems.return_value.list.call_count, 1)
+                api.search.assert_not_called()
+
+    def test_malformed_metadata_is_not_isolated(self):
+        for metadata in ({}, {"items": [{}]}, {"items": [{"id": CID, "contentDetails": []}]},
+                         channel_response(playlist=[]), channel_response(playlist="invalid id")):
+            with self.subTest(metadata=metadata):
+                api = self.api([http(404)], metadata)
+                with self.assertRaisesRegex(RuntimeError, "HTTP 404") as exc:
+                    self.fetch(api)
+                self.assertNotIsInstance(exc.exception, tracker.UploadsPlaylistUnavailable)
 
     def test_no_fallback_for_quota_or_permissions(self):
         api = self.api([http(403)], channel_response())
@@ -81,7 +112,7 @@ class Upload404Tests(unittest.TestCase):
     def test_second_page_404_does_not_switch_playlist(self):
         api = self.api([{"items": [upload("recent001", RECENT)], "nextPageToken": "next"},
                         http(404)], channel_response())
-        with self.assertRaisesRegex(RuntimeError, "HTTP 404"):
+        with self.assertRaisesRegex(tracker.UploadsPlaylistUnavailable, "HTTP 404"):
             self.fetch(api)
         api.channels.assert_not_called()
 
@@ -91,6 +122,7 @@ class Upload404Tests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "HTTP 403") as exc:
             self.fetch(api)
         self.assertNotIn("never-print", str(exc.exception))
+        self.assertNotIsInstance(exc.exception, tracker.UploadsPlaylistUnavailable)
 
     def test_specific_health_alert_for_incomplete_404_scan(self):
         result = classify_error("Traceback (most recent call last):\nRuntimeError: "
@@ -186,6 +218,46 @@ class DurableChannelGapTests(unittest.TestCase):
         self.assertEqual(queue["last_published_at"], FIRST)
         self.assertEqual(self.fake.files["reactions"]["sent_video_ids"], [VID_A, VID_B])
         self.assertEqual(self.post.call_count, 2)
+
+    def test_metadata_404_allows_healthy_delivery_and_later_recovery(self):
+        self.mock_details(item(HEALTHY, VID_A, FIRST))
+        self.api.channels.return_value.list.return_value.execute.side_effect = http(404)
+        self.api.playlistItems.return_value.list.return_value.execute.side_effect = [
+            self.page(VID_A, FIRST), http(404)]
+        self.assertEqual([x["video_id"] for x in tracker.run()], [VID_A])
+        self.assertEqual(history.read_reaction_queue()["channel_scan_gaps"], {BROKEN: START})
+        self.assertEqual(self.post.call_count, 1)
+        self.path.unlink()
+        self.api.channels.return_value.list.return_value.execute.side_effect = None
+        self.mock_details(item(HEALTHY, VID_A, FIRST), item(BROKEN, VID_B, OLDER))
+        self.api.playlistItems.return_value.list.return_value.execute.side_effect = [
+            self.page(VID_A, FIRST), self.page(VID_B, OLDER)]
+        self.assertEqual([x["video_id"] for x in tracker.run()], [VID_B])
+        self.assertNotIn("channel_scan_gaps", history.read_reaction_queue())
+        self.assertEqual(self.fake.files["reactions"]["sent_video_ids"], [VID_A, VID_B])
+        self.assertEqual(self.post.call_count, 2)
+
+    def test_later_page_404_keeps_original_channel_anchor(self):
+        self.mock_details(item(HEALTHY, VID_A, FIRST))
+        self.api.playlistItems.return_value.list.return_value.execute.side_effect = [
+            self.page(VID_A, FIRST),
+            {"items": [upload(VID_B, OLDER, reaction=True)], "nextPageToken": "two"},
+            http(404)]
+        self.assertEqual([x["video_id"] for x in tracker.run()], [VID_A])
+        self.assertEqual(history.read_reaction_queue()["channel_scan_gaps"], {BROKEN: START})
+        self.assertEqual(self.post.call_count, 1)
+        self.api.channels.assert_not_called()
+
+    def test_all_channels_unavailable_does_not_advance_or_post(self):
+        self.api.channels.return_value.list.return_value.execute.side_effect = http(404)
+        self.api.playlistItems.return_value.list.return_value.execute.side_effect = [
+            http(404), http(404)]
+        tracker.restore_durable_queue()
+        before = history.read_reaction_queue()
+        with self.assertRaisesRegex(RuntimeError, "No healthy tracked channels"):
+            tracker.run()
+        self.assertEqual(history.read_reaction_queue(), before)
+        self.post.assert_not_called()
 
     def test_persistent_404_never_advances_affected_anchor(self):
         self.broken_first_run()
