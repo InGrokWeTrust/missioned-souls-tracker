@@ -25,6 +25,7 @@ from channel_exclusions import EXCLUDED_CHANNEL_IDS, is_excluded_channel
 HCJB = "UCtEs-cB4K1XFnXgLrIWW1Zg"
 TOPIC = "UCcP_2YD7lJBLXvG0BiccK_A"
 MS_TOPIC = "UCfJrJQQDXUtN15Hl8giHA0A"
+ALLEX = "UC_3F20laOQoBGwjTPUjcreQ"
 OTHER_TOPIC = "UCAnotherGeneratedTopic"
 GOOD = "UCExampleNormalReactor"
 
@@ -48,7 +49,9 @@ class HCJBExclusionTests(unittest.TestCase):
         patch_sender_delivery(self, reactions, live)
 
     def test_exact_id_only_not_broad_title_keyword_ban(self):
-        self.assertEqual(EXCLUDED_CHANNEL_IDS, frozenset({HCJB, TOPIC, MS_TOPIC}))
+        self.assertEqual(EXCLUDED_CHANNEL_IDS, frozenset({HCJB, TOPIC, MS_TOPIC, ALLEX}))
+        self.assertTrue(is_excluded_channel(ALLEX, "Renamed Reactor"))
+        self.assertFalse(is_excluded_channel(GOOD, "Allex Rodrigues"))
         self.assertTrue(is_excluded_channel(HCJB))
         self.assertFalse(is_excluded_channel(GOOD))
         self.assertFalse(is_excluded_channel("HCJB Music Reaction"))
@@ -62,6 +65,7 @@ class HCJBExclusionTests(unittest.TestCase):
             registry = Path(folder) / "tracked.json"
             registry.write_text(json.dumps({"channels": {
                 HCJB: {"title": "HCJB Music Reaction"},
+                ALLEX: {"title": "Allex Rodrigues"},
                 GOOD: {"title": "My Reactor"},
             }}), encoding="utf-8")
             with patch.object(reactions, "TRACKED_CHANNELS_FILE", str(registry)):
@@ -71,7 +75,8 @@ class HCJBExclusionTests(unittest.TestCase):
     def test_discovery_drops_hcjb_but_keeps_other_video_hits(self):
         fake = MagicMock()
         fake.search.return_value.list.return_value.execute.return_value = {
-            "items": [search_item(HCJB), search_item(GOOD, "NeVre Music Reviews")]
+            "items": [search_item(HCJB), search_item(ALLEX, "Allex Rodrigues"),
+                      search_item(GOOD, "NeVre Music Reviews")]
         }
         with patch.object(discovery, "youtube", fake):
             found = discovery.discover_channels()
@@ -96,6 +101,19 @@ class HCJBExclusionTests(unittest.TestCase):
                 runpy.run_path(discovery.__file__, run_name="__main__")
             saved = json.loads(registry.read_text(encoding="utf-8"))["channels"]
             self.assertEqual(set(saved), {GOOD})
+
+    def test_removed_allex_channel_blocks_live_search_and_direct_senders(self):
+        fake = MagicMock()
+        fake.search.return_value.list.return_value.execute.return_value = {
+            "items": [search_item(ALLEX, "Renamed Reactor")]
+        }
+        with patch.object(live, "youtube", fake):
+            self.assertEqual(live.find_active_live_streams(), [])
+        fake.videos.assert_not_called()
+        for sender in (reactions, live):
+            with self.subTest(sender=sender.__name__), patch.object(sender.requests, "post") as post:
+                self.assertEqual(sender.send_to_discord([{"channel_id": ALLEX, "video_id": "allex-video"}]), [])
+                post.assert_not_called()
 
     def test_reaction_final_delivery_guard_blocks_hcjb(self):
         # The final safety check must block even if a test/direct caller
