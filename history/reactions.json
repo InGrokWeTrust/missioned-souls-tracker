@@ -818,7 +818,8 @@
     "SbNUn1HDMGA",
     "-EXnu5CKET8",
     "Rsg4R5dqETw",
-    "o4YSbXgbIIA"
+    "o4YSbXgbIIA",
+    "p_vXwkX0mhg"
   ],
   "reaction_queue": {
     "version": 2,
@@ -876,6 +877,5 @@
     "channel_scan_gaps": {
       "UCWfNTZfOvV2mgMbuLDaXnWQ": "2026-12-06T21:10:54.353060+00:00"
     }
-  },
-  "unconfirmed_discord_video_id": "p_vXwkX0mhg"
+  }
 }
