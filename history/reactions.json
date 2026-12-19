@@ -836,7 +836,8 @@
     "UASqJBfvxlY",
     "TiN9pDTpLGY",
     "Jfi51lUr0-w",
-    "jr3EJ5CA5NU"
+    "jr3EJ5CA5NU",
+    "ENIkqPPBWM0"
   ],
   "reaction_queue": {
     "version": 2,
@@ -924,6 +925,5 @@
     "channel_scan_gaps": {
       "UCWfNTZfOvV2mgMbuLDaXnWQ": "2026-12-06T21:10:54.353060+00:00"
     }
-  },
-  "unconfirmed_discord_video_id": "ENIkqPPBWM0"
+  }
 }
