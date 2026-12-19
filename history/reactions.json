@@ -838,7 +838,8 @@
     "Jfi51lUr0-w",
     "jr3EJ5CA5NU",
     "ENIkqPPBWM0",
-    "0KV33NFgAL8"
+    "0KV33NFgAL8",
+    "_Zu7Wqr2Nmg"
   ],
   "reaction_queue": {
     "version": 2,
@@ -911,6 +912,5 @@
     "channel_scan_gaps": {
       "UCWfNTZfOvV2mgMbuLDaXnWQ": "2026-12-06T21:10:54.353060+00:00"
     }
-  },
-  "unconfirmed_discord_video_id": "_Zu7Wqr2Nmg"
+  }
 }
