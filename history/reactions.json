@@ -863,7 +863,8 @@
     "audjp-Y0xW0",
     "P_uWkVitauc",
     "dWGwiLDhDVI",
-    "Ot1kwMdBzLQ"
+    "Ot1kwMdBzLQ",
+    "FH0lEbTzins"
   ],
   "reaction_queue": {
     "version": 2,
@@ -921,6 +922,5 @@
     "channel_scan_gaps": {
       "UCWfNTZfOvV2mgMbuLDaXnWQ": "2026-12-06T21:10:54.353060+00:00"
     }
-  },
-  "unconfirmed_discord_video_id": "FH0lEbTzins"
+  }
 }
