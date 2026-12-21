@@ -877,7 +877,8 @@
     "C6nt9QVAeRk",
     "tU2XYzar6ZU",
     "aBgLaZnhxZU",
-    "2JshFNn-Or8"
+    "2JshFNn-Or8",
+    "ts8cQ441NvA"
   ],
   "reaction_queue": {
     "version": 2,
@@ -940,6 +941,5 @@
     "channel_scan_gaps": {
       "UCWfNTZfOvV2mgMbuLDaXnWQ": "2026-12-06T21:10:54.353060+00:00"
     }
-  },
-  "unconfirmed_discord_video_id": "ts8cQ441NvA"
+  }
 }
