@@ -866,7 +866,8 @@
     "Ot1kwMdBzLQ",
     "FH0lEbTzins",
     "nQVYSWHmaaE",
-    "FGJC4t413us"
+    "FGJC4t413us",
+    "FKsA28yh3gA"
   ],
   "reaction_queue": {
     "version": 2,
@@ -934,6 +935,5 @@
     "channel_scan_gaps": {
       "UCWfNTZfOvV2mgMbuLDaXnWQ": "2026-12-06T21:10:54.353060+00:00"
     }
-  },
-  "unconfirmed_discord_video_id": "FKsA28yh3gA"
+  }
 }
