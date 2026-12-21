@@ -861,7 +861,8 @@
     "KGWjp_Tsk8U",
     "GliN8rsM-Co",
     "audjp-Y0xW0",
-    "P_uWkVitauc"
+    "P_uWkVitauc",
+    "dWGwiLDhDVI"
   ],
   "reaction_queue": {
     "version": 2,
@@ -919,6 +920,5 @@
     "channel_scan_gaps": {
       "UCWfNTZfOvV2mgMbuLDaXnWQ": "2026-12-06T21:10:54.353060+00:00"
     }
-  },
-  "unconfirmed_discord_video_id": "dWGwiLDhDVI"
+  }
 }
