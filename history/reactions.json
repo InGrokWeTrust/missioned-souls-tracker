@@ -888,13 +888,7 @@
   ],
   "reaction_queue": {
     "version": 2,
-    "pending_videos": [
-      {
-        "video_id": "13mnPXUe0-8",
-        "channel_id": "UCHRdS87_v_yafRqJhXenNlQ",
-        "published_at": "2026-12-22T03:09:22Z"
-      }
-    ],
+    "pending_videos": [],
     "held_videos": [
       {
         "video_id": "93WO9jYFrbo",
