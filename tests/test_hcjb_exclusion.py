@@ -26,6 +26,7 @@ HCJB = "UCtEs-cB4K1XFnXgLrIWW1Zg"
 TOPIC = "UCcP_2YD7lJBLXvG0BiccK_A"
 MS_TOPIC = "UCfJrJQQDXUtN15Hl8giHA0A"
 ALLEX = "UC_3F20laOQoBGwjTPUjcreQ"
+TRISTAN = "UCucnXR4qmpfnEsPUMSnE_Gw"
 OTHER_TOPIC = "UCAnotherGeneratedTopic"
 GOOD = "UCExampleNormalReactor"
 
@@ -49,8 +50,10 @@ class HCJBExclusionTests(unittest.TestCase):
         patch_sender_delivery(self, reactions, live)
 
     def test_exact_id_only_not_broad_title_keyword_ban(self):
-        self.assertEqual(EXCLUDED_CHANNEL_IDS, frozenset({HCJB, TOPIC, MS_TOPIC, ALLEX}))
+        self.assertEqual(EXCLUDED_CHANNEL_IDS, frozenset({HCJB, TOPIC, MS_TOPIC, ALLEX, TRISTAN}))
         self.assertTrue(is_excluded_channel(ALLEX, "Renamed Reactor"))
+        self.assertTrue(is_excluded_channel(TRISTAN, "Renamed Reactor"))
+        self.assertFalse(is_excluded_channel(GOOD, "Tristan Reacts"))
         self.assertFalse(is_excluded_channel(GOOD, "Allex Rodrigues"))
         self.assertTrue(is_excluded_channel(HCJB))
         self.assertFalse(is_excluded_channel(GOOD))
@@ -66,6 +69,7 @@ class HCJBExclusionTests(unittest.TestCase):
             registry.write_text(json.dumps({"channels": {
                 HCJB: {"title": "HCJB Music Reaction"},
                 ALLEX: {"title": "Allex Rodrigues"},
+                TRISTAN: {"title": "Tristan Reacts"},
                 GOOD: {"title": "My Reactor"},
             }}), encoding="utf-8")
             with patch.object(reactions, "TRACKED_CHANNELS_FILE", str(registry)):
@@ -76,6 +80,7 @@ class HCJBExclusionTests(unittest.TestCase):
         fake = MagicMock()
         fake.search.return_value.list.return_value.execute.return_value = {
             "items": [search_item(HCJB), search_item(ALLEX, "Allex Rodrigues"),
+                      search_item(TRISTAN, "Tristan Reacts"),
                       search_item(GOOD, "NeVre Music Reviews")]
         }
         with patch.object(discovery, "youtube", fake):
@@ -102,18 +107,20 @@ class HCJBExclusionTests(unittest.TestCase):
             saved = json.loads(registry.read_text(encoding="utf-8"))["channels"]
             self.assertEqual(set(saved), {GOOD})
 
-    def test_removed_allex_channel_blocks_live_search_and_direct_senders(self):
-        fake = MagicMock()
-        fake.search.return_value.list.return_value.execute.return_value = {
-            "items": [search_item(ALLEX, "Renamed Reactor")]
-        }
-        with patch.object(live, "youtube", fake):
-            self.assertEqual(live.find_active_live_streams(), [])
-        fake.videos.assert_not_called()
-        for sender in (reactions, live):
-            with self.subTest(sender=sender.__name__), patch.object(sender.requests, "post") as post:
-                self.assertEqual(sender.send_to_discord([{"channel_id": ALLEX, "video_id": "allex-video"}]), [])
-                post.assert_not_called()
+    def test_removed_channels_block_live_search_and_direct_senders(self):
+        for cid in (ALLEX, TRISTAN):
+            with self.subTest(channel=cid):
+                fake = MagicMock()
+                fake.search.return_value.list.return_value.execute.return_value = {
+                    "items": [search_item(cid, "Renamed Reactor")]
+                }
+                with patch.object(live, "youtube", fake):
+                    self.assertEqual(live.find_active_live_streams(), [])
+                fake.videos.assert_not_called()
+                for sender in (reactions, live):
+                    with self.subTest(sender=sender.__name__), patch.object(sender.requests, "post") as post:
+                        self.assertEqual(sender.send_to_discord([{"channel_id": cid, "video_id": "excluded-video"}]), [])
+                        post.assert_not_called()
 
     def test_reaction_final_delivery_guard_blocks_hcjb(self):
         # The final safety check must block even if a test/direct caller
