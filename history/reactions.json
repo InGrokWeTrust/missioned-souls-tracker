@@ -926,7 +926,13 @@
   ],
   "reaction_queue": {
     "version": 2,
-    "pending_videos": [],
+    "pending_videos": [
+      {
+        "video_id": "qyI44PkHaAw",
+        "channel_id": "UC2eXdGwoXGwk9eKTnWxeCSQ",
+        "published_at": "2026-12-25T15:00:10Z"
+      }
+    ],
     "held_videos": [
       {
         "video_id": "93WO9jYFrbo",
